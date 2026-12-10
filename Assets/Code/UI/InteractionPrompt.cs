@@ -124,15 +124,14 @@ public class InteractionPrompt : MonoBehaviour
         rectTransform.localScale = new Vector3(scale, scale, 1f);
     }
 
-    // Gửi yêu cầu tương tác cho Player rồi ẩn nút ngay để không bị click hai lần.
+    // Gửi yêu cầu tương tác cho Player; nếu được chấp nhận thì ẩn nút ngay để không bị click hai lần.
     private void HandleClick()
     {
-        if (!isVisible || playerInteraction == null)
+        if (!isVisible || playerInteraction == null || !playerInteraction.RequestInteraction())
         {
             return;
         }
 
-        playerInteraction.RequestInteraction();
         Hide();
         ApplyVisibility(Mathf.Min(visibility, 0.89f));
     }

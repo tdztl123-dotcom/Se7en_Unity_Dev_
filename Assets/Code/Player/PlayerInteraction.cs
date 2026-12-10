@@ -29,13 +29,14 @@ public class PlayerInteraction : MonoBehaviour
     [Tooltip("Phím tắt phụ để tương tác, bên cạnh việc click biểu tượng.")]
     [SerializeField] private KeyCode shortcutKey = KeyCode.E;
 
+    private PlayerController playerController;
     private PlayerAnimator playerAnimator;
     private Interactable currentTarget;
     private Coroutine interactionRoutine;
 
-    // Cache component.
     private void Awake()
     {
+        playerController = GetComponent<PlayerController>();
         playerAnimator = GetComponent<PlayerAnimator>();
         if (eyePoint == null)
         {
@@ -148,14 +149,16 @@ public class PlayerInteraction : MonoBehaviour
     }
 
     // Được gọi khi người chơi click biểu tượng tương tác (hoặc nhấn phím tắt).
-    public void RequestInteraction()
+    // Chỉ nhận khi đang đứng trên mặt đất để animation Interact phát đúng lúc; trả về false nếu bị từ chối.
+    public bool RequestInteraction()
     {
-        if (currentTarget == null || interactionRoutine != null || !CanSearchForTarget() || !currentTarget.CanInteract)
+        if (currentTarget == null || interactionRoutine != null || !CanSearchForTarget() || !currentTarget.CanInteract || !playerController.IsGrounded)
         {
-            return;
+            return false;
         }
 
         interactionRoutine = StartCoroutine(InteractionRoutine(currentTarget));
+        return true;
     }
 
     // Chuỗi tương tác: khoá điều khiển, quay về phía đối tượng, phát animation, kích hoạt rồi trả lại điều khiển.

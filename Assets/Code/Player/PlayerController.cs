@@ -37,26 +37,25 @@ public class PlayerController : MonoBehaviour
     private float moveAmount;
     private float forwardInput;
 
-    // Thông tin platform di động mà nhân vật đang đứng lên.
+    // Platform di động nhân vật đang đứng lên.
     private Collider groundCollider;
+    private Collider lastGroundCollider;
     private PlatformController currentPlatform;
     private Vector3 lastPlatformPosition;
 
-    // Sự kiện phát ra đúng khung hình nhân vật rời mặt đất khi nhảy.
+    // Phát ra đúng khung hình nhân vật bật nhảy (PlayerAnimator lắng nghe để chạy animation Jump).
     public event Action Jumped;
 
     public bool IsGrounded => isGrounded;
     public float MoveAmount => moveAmount;
     public float ForwardInput => forwardInput;
-    public float VerticalVelocity => verticalVelocity;
 
-    // Cache CharacterController.
     private void Awake()
     {
         controller = GetComponent<CharacterController>();
     }
 
-    // Mỗi khung hình: đi theo platform, xoay, rồi di chuyển nhân vật.
+    // Thứ tự mỗi khung hình: đi theo platform, xoay theo chuột, rồi di chuyển.
     private void Update()
     {
         if (isFrozen)
@@ -82,7 +81,7 @@ public class PlayerController : MonoBehaviour
         return gameManager == null || gameManager.State == GameState.Playing;
     }
 
-    // Xoay nhân vật theo chuột ngang khi không giữ chuột trái và con trỏ không nằm trên UI.
+    // Xoay nhân vật theo chuột ngang. Bỏ qua khi đang giữ chuột trái (Free Look) hoặc chuột nằm trên UI.
     private void RotatePlayer()
     {
         if (Input.GetMouseButton(0) || PointerOverUI.IsPointerOverUI())
@@ -115,7 +114,12 @@ public class PlayerController : MonoBehaviour
             }
         }
 
-        if (canControl && Input.GetKeyDown(KeyCode.Space))
+        // Khi bị khoá điều khiển thì xoá lượt nhảy đã nhớ, tránh tự nhảy lúc đang tương tác hoặc đã chết.
+        if (!canControl)
+        {
+            lastJumpPressedTime = float.NegativeInfinity;
+        }
+        else if (Input.GetKeyDown(KeyCode.Space))
         {
             lastJumpPressedTime = Time.time;
         }
@@ -139,7 +143,7 @@ public class PlayerController : MonoBehaviour
         UpdateCurrentPlatform();
     }
 
-    // Kiểm tra điều kiện nhảy: đang chạm đất (hoặc vừa rời mép trong coyoteTime) và đã nhấn Space.
+    // Nhảy khi có lượt nhấn Space còn hiệu lực (jump buffer) và đang chạm đất hoặc vừa rời mép (coyote time).
     private void HandleJump()
     {
         bool hasBufferedJump = Time.time - lastJumpPressedTime <= jumpBufferTime;
@@ -156,7 +160,7 @@ public class PlayerController : MonoBehaviour
         Jumped?.Invoke();
     }
 
-    // Cộng dồn trọng lực vào vận tốc thẳng đứng, giới hạn tốc độ rơi.
+    // Cộng trọng lực vào vận tốc thẳng đứng, giới hạn tốc độ rơi.
     private void ApplyGravity()
     {
         verticalVelocity += gravity * Time.deltaTime;
@@ -180,15 +184,18 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    // Sau khi di chuyển, xác định nhân vật có đang đứng trên một platform di động hay không.
+    // Xác định nhân vật có đang đứng trên platform di động không, dựa vào collider dưới chân.
+    // Chỉ tìm lại PlatformController khi collider dưới chân thay đổi, tránh GetComponent mỗi khung hình.
     private void UpdateCurrentPlatform()
     {
-        PlatformController platform = null;
-        if (isGrounded && groundCollider != null)
+        Collider currentGround = isGrounded ? groundCollider : null;
+        if (currentGround == lastGroundCollider)
         {
-            platform = groundCollider.GetComponentInParent<PlatformController>();
+            return;
         }
 
+        lastGroundCollider = currentGround;
+        PlatformController platform = currentGround != null ? currentGround.GetComponentInParent<PlatformController>() : null;
         if (platform != currentPlatform)
         {
             currentPlatform = platform;
@@ -199,7 +206,7 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    // Ghi lại collider nằm dưới chân trong lần gọi Move hiện tại.
+    // Ghi lại collider dưới chân (mặt hướng lên) trong lần gọi Move hiện tại.
     private void OnControllerColliderHit(ControllerColliderHit hit)
     {
         if (hit.normal.y >= GroundNormalThreshold)
@@ -208,7 +215,7 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    // Dừng hoàn toàn nhân vật (kể cả trọng lực), dùng khi rơi khỏi map hoặc hoàn thành màn.
+    // Dừng hẳn nhân vật (kể cả trọng lực), dùng khi rơi khỏi map hoặc hoàn thành màn.
     public void Freeze()
     {
         isFrozen = true;
@@ -216,5 +223,6 @@ public class PlayerController : MonoBehaviour
         moveAmount = 0f;
         forwardInput = 0f;
         currentPlatform = null;
+        lastGroundCollider = null;
     }
 }

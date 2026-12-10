@@ -1,9 +1,7 @@
 using UnityEngine;
 
-// Di chuyển platform giữa vị trí ban đầu và vị trí đích.
-// OneShot: kích hoạt một lần rồi dừng ở đích (platform nâng lên khi bấm công tắc).
-// PingPong: chạy qua lại liên tục giữa hai vị trí (platform di động, chướng ngại vật trượt).
-// Chạy trước PlayerController để nhân vật đứng trên platform nhận đúng quãng đường di chuyển trong cùng khung hình.
+// Di chuyển platform giữa vị trí ban đầu và điểm đích: OneShot đi một lần (platform nâng), PingPong đi qua lại.
+// Chạy trước PlayerController để nhân vật đứng trên platform nhận đúng quãng đường platform vừa đi.
 [DefaultExecutionOrder(-50)]
 public class PlatformController : MonoBehaviour
 {
@@ -32,9 +30,7 @@ public class PlatformController : MonoBehaviour
     private bool hasArrived;
     private float waitTimer;
 
-    public bool IsActivated => isActivated;
-
-    // Ghi nhớ vị trí ban đầu, vị trí đích và thêm Rigidbody kinematic cho collider chuyển động.
+    // Ghi nhớ hai đầu đường đi; thêm Rigidbody kinematic để collider chuyển động được vật lý cập nhật đúng.
     private void Awake()
     {
         startLocalPosition = transform.localPosition;
@@ -63,7 +59,7 @@ public class PlatformController : MonoBehaviour
         return transform.parent != null ? transform.parent.InverseTransformPoint(point.position) : point.position;
     }
 
-    // Kích hoạt platform. Gọi lại khi đã kích hoạt sẽ bị bỏ qua để không sai trạng thái.
+    // Gọi từ công tắc (UnityEvent). Chỉ có tác dụng lần đầu.
     public void Activate()
     {
         if (isActivated)
@@ -75,7 +71,6 @@ public class PlatformController : MonoBehaviour
         waitTimer = activationDelay;
     }
 
-    // Di chuyển platform mỗi khung hình theo chế độ đã chọn.
     private void Update()
     {
         if (!isActivated || hasArrived)
@@ -89,7 +84,6 @@ public class PlatformController : MonoBehaviour
             return;
         }
 
-        // MoveTowards không bao giờ vượt quá đích.
         transform.localPosition = Vector3.MoveTowards(transform.localPosition, currentDestination, moveSpeed * Time.deltaTime);
         if ((transform.localPosition - currentDestination).sqrMagnitude > 0.000001f)
         {

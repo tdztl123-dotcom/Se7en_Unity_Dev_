@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -12,7 +11,7 @@ public enum GameState
     Completed
 }
 
-// Quản lý trạng thái game, xử lý chết, hoàn thành màn và Reset bằng cách tải lại Scene.
+// Giữ trạng thái màn chơi, xử lý chết, hoàn thành màn và Reset bằng cách tải lại Scene.
 public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
@@ -23,9 +22,8 @@ public class GameManager : MonoBehaviour
     private float levelStartTime;
 
     public GameState State { get; private set; } = GameState.Playing;
-    public event Action<GameState> StateChanged;
 
-    // Đăng ký instance duy nhất và khôi phục các thiết lập toàn cục có thể bị thay đổi trước đó.
+    // Đăng ký instance duy nhất và đưa các thiết lập toàn cục về mặc định.
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -53,18 +51,6 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    // Đổi trạng thái và thông báo cho các hệ thống khác.
-    private void SetState(GameState newState)
-    {
-        if (State == newState)
-        {
-            return;
-        }
-
-        State = newState;
-        StateChanged?.Invoke(State);
-    }
-
     // Bật/tắt trạng thái tương tác; không ghi đè Dead hoặc Completed.
     public void SetInteracting(bool isInteracting)
     {
@@ -73,10 +59,10 @@ public class GameManager : MonoBehaviour
             return;
         }
 
-        SetState(isInteracting ? GameState.Interacting : GameState.Playing);
+        State = isInteracting ? GameState.Interacting : GameState.Playing;
     }
 
-    // Xử lý khi nhân vật chết: khoá điều khiển rồi hiện Game Over sau khoảng trễ.
+    // Khoá điều khiển ngay, hiện Game Over sau khoảng trễ để Death Animation kịp phát.
     public void HandlePlayerDeath(string reason, float gameOverDelay)
     {
         if (State == GameState.Dead || State == GameState.Completed)
@@ -84,7 +70,7 @@ public class GameManager : MonoBehaviour
             return;
         }
 
-        SetState(GameState.Dead);
+        State = GameState.Dead;
         StartCoroutine(ShowGameOverRoutine(reason, gameOverDelay));
     }
 
@@ -97,7 +83,7 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    // Hoàn thành màn chơi một lần duy nhất; không hoàn thành nếu nhân vật đã chết.
+    // Hoàn thành màn một lần duy nhất; không tính nếu nhân vật đã chết.
     public void CompleteLevel()
     {
         if (State == GameState.Dead || State == GameState.Completed)
@@ -105,7 +91,7 @@ public class GameManager : MonoBehaviour
             return;
         }
 
-        SetState(GameState.Completed);
+        State = GameState.Completed;
         if (player != null)
         {
             player.Freeze();
@@ -117,7 +103,7 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    // Tải lại Scene hiện tại để đưa mọi đối tượng về trạng thái ban đầu.
+    // Tải lại Scene để mọi đối tượng (nhân vật, cửa, công tắc, platform, UI) về trạng thái ban đầu.
     public void ResetLevel()
     {
         Time.timeScale = 1f;

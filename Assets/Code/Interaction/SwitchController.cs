@@ -22,16 +22,14 @@ public class SwitchController : Interactable
 
     private bool isActivated;
 
-    public bool IsActivated => isActivated;
     public override bool CanInteract => !isActivated;
 
-    // Hiển thị màu đèn báo ban đầu (chưa kích hoạt).
     private void Start()
     {
         UpdateIndicator();
     }
 
-    // Kích hoạt công tắc một lần duy nhất và gọi các đối tượng được liên kết.
+    // Kích hoạt một lần duy nhất rồi gọi các đối tượng được nối trong onActivated.
     public override void Interact()
     {
         if (isActivated)
@@ -48,7 +46,7 @@ public class SwitchController : Interactable
         onActivated?.Invoke();
     }
 
-    // Làm nút lún vào rồi giữ nguyên để người chơi thấy công tắc đã được dùng.
+    // Nút lún vào và giữ nguyên để người chơi thấy công tắc đã được dùng.
     private IEnumerator PressButtonRoutine()
     {
         Vector3 startPosition = buttonVisual.position;
@@ -63,7 +61,6 @@ public class SwitchController : Interactable
         buttonVisual.position = endPosition;
     }
 
-    // Đổi vật liệu đèn báo theo trạng thái công tắc.
     private void UpdateIndicator()
     {
         if (indicatorRenderer == null)

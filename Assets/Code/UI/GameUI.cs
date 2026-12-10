@@ -3,15 +3,13 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Quản lý toàn bộ UI trong màn chơi: HUD (mục tiêu, nút Reset, hướng dẫn điều khiển, thông báo)
-// và các popup Game Over / Level Complete.
+// UI trong màn chơi: HUD (mục tiêu, nút Reset, hướng dẫn điều khiển, thông báo) và popup Game Over / Level Complete.
 public class GameUI : MonoBehaviour
 {
     [Header("HUD")]
     [SerializeField] private CanvasGroup hudGroup;
     [SerializeField] private RectTransform objectiveCard;
     [SerializeField] private TextMeshProUGUI objectiveText;
-    [SerializeField] private Image objectiveAccent;
     [TextArea]
     [SerializeField] private string initialObjective = "Find a way out of the classroom.";
     [SerializeField] private Button resetButton;
@@ -44,7 +42,7 @@ public class GameUI : MonoBehaviour
     private bool isPopupShown;
     private bool isResetRequested;
 
-    // Đăng ký sự kiện cho các nút và đưa UI về trạng thái mặc định.
+    // Gắn sự kiện cho các nút và đưa UI về trạng thái mặc định.
     private void Awake()
     {
         resetButton.onClick.AddListener(RequestReset);
@@ -65,7 +63,7 @@ public class GameUI : MonoBehaviour
         playAgainButton.onClick.RemoveListener(RequestReset);
     }
 
-    // Phím tắt bật/tắt bảng hướng dẫn điều khiển.
+    // Phím H bật/tắt bảng hướng dẫn điều khiển.
     private void Update()
     {
         if (!isPopupShown && Input.GetKeyDown(toggleControlsKey))
@@ -74,7 +72,7 @@ public class GameUI : MonoBehaviour
         }
     }
 
-    // Cập nhật mục tiêu hiện tại với hiệu ứng chuyển đổi nhẹ.
+    // Đổi mục tiêu hiện tại (gọi từ ObjectiveTrigger hoặc UnityEvent của cửa/công tắc).
     public void SetObjective(string objective)
     {
         if (isPopupShown || objectiveText.text == objective)
@@ -89,12 +87,11 @@ public class GameUI : MonoBehaviour
         objectiveRoutine = StartCoroutine(ObjectiveChangeRoutine(objective));
     }
 
-    // Mờ chữ cũ, thay nội dung, hiện chữ mới và làm thẻ mục tiêu nảy nhẹ để thu hút sự chú ý.
+    // Mờ chữ cũ, thay nội dung rồi hiện chữ mới, thẻ nảy nhẹ để người chơi để ý.
     private IEnumerator ObjectiveChangeRoutine(string objective)
     {
         yield return FadeText(objectiveText, objectiveText.alpha, 0f, 0.12f);
         objectiveText.text = objective;
-        objectiveAccent.color = UIPalette.Primary;
 
         float elapsed = 0f;
         const float duration = 0.35f;
@@ -125,7 +122,7 @@ public class GameUI : MonoBehaviour
         text.alpha = to;
     }
 
-    // Hiển thị thông báo ngắn ở giữa phía trên màn hình rồi tự ẩn.
+    // Thông báo ngắn ở phía trên màn hình, tự ẩn sau toastDuration giây.
     public void ShowToast(string message)
     {
         if (isPopupShown)
@@ -154,7 +151,6 @@ public class GameUI : MonoBehaviour
         toastRoutine = null;
     }
 
-    // Trượt nhẹ theo chiều dọc kết hợp mờ dần cho thông báo.
     private IEnumerator AnimateToast(RectTransform toastRect, Vector2 basePosition, float from, float to, float duration)
     {
         float elapsed = 0f;
@@ -169,20 +165,18 @@ public class GameUI : MonoBehaviour
         toastGroup.alpha = to;
     }
 
-    // Thu gọn hoặc mở rộng bảng hướng dẫn điều khiển.
     public void SetControlsExpanded(bool isExpanded)
     {
         controlsPanel.SetActive(isExpanded);
         controlsCollapsedHint.SetActive(!isExpanded);
     }
 
-    // Thu gọn bảng hướng dẫn sau khi người chơi đã làm quen (gọi từ sự kiện trong Inspector).
+    // Thu gọn bảng hướng dẫn sau lần tương tác đầu tiên (gọi từ UnityEvent của nắp thông gió).
     public void CollapseControls()
     {
         SetControlsExpanded(false);
     }
 
-    // Hiển thị popup Game Over kèm lý do thất bại.
     public void ShowGameOver(string reason)
     {
         if (isPopupShown)
@@ -194,7 +188,6 @@ public class GameUI : MonoBehaviour
         StartCoroutine(ShowPopupRoutine(gameOverPopup, gameOverPanel));
     }
 
-    // Hiển thị popup Level Complete kèm thời gian hoàn thành.
     public void ShowLevelComplete(float elapsedSeconds)
     {
         if (isPopupShown)
@@ -207,7 +200,7 @@ public class GameUI : MonoBehaviour
         StartCoroutine(ShowPopupRoutine(levelCompletePopup, levelCompletePanel));
     }
 
-    // Làm mờ HUD, hiện lớp nền tối và phóng panel từ nhỏ đến kích thước chuẩn.
+    // Làm mờ HUD, hiện popup và phóng panel từ 90% lên 100%. Chỉ cho bấm nút khi hiệu ứng đã xong.
     private IEnumerator ShowPopupRoutine(CanvasGroup popup, RectTransform panel)
     {
         isPopupShown = true;
@@ -243,7 +236,7 @@ public class GameUI : MonoBehaviour
         popup.gameObject.SetActive(false);
     }
 
-    // Yêu cầu GameManager tải lại màn chơi; chặn việc bấm nhiều lần liên tiếp.
+    // Dùng chung cho Reset, Try Again và Play Again; chặn bấm nhiều lần liên tiếp.
     private void RequestReset()
     {
         if (isResetRequested || GameManager.Instance == null)

@@ -2,11 +2,10 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
 
-// Điều khiển một cánh cửa hoặc nắp thông gió: xoay quanh bản lề hoặc trượt theo một hướng.
-// Có thể mở trực tiếp bằng tương tác, hoặc được mở bởi công tắc thông qua hàm Open().
+// Cửa hoặc nắp thông gió: xoay quanh bản lề hoặc trượt. Mở bằng tương tác, hoặc bởi công tắc qua hàm Open().
 public class DoorController : Interactable
 {
-    public enum DoorState
+    private enum DoorState
     {
         Closed,
         Opening,
@@ -53,10 +52,9 @@ public class DoorController : Interactable
     private Vector3 closedPosition;
     private Quaternion closedRotation;
 
-    public DoorState State => state;
     public override bool CanInteract => canBeOpenedByPlayer && state == DoorState.Closed;
 
-    // Ghi nhớ vị trí đóng ban đầu và thêm Rigidbody kinematic để collider di chuyển đúng cách.
+    // Ghi nhớ tư thế đóng; thêm Rigidbody kinematic để collider của cánh cửa di chuyển đúng.
     private void Awake()
     {
         if (doorLeaf == null)
@@ -82,7 +80,7 @@ public class DoorController : Interactable
         Open();
     }
 
-    // Bắt đầu mở cửa. Gọi nhiều lần cũng chỉ chạy một Coroutine duy nhất.
+    // Chỉ mở khi đang đóng, nên gọi nhiều lần cũng chỉ chạy một Coroutine.
     public void Open()
     {
         if (state != DoorState.Closed || !enabled)
@@ -105,7 +103,7 @@ public class DoorController : Interactable
         }
     }
 
-    // Di chuyển cánh cửa từ trạng thái đóng sang trạng thái mở với chuyển động mượt.
+    // Mở cửa mượt (SmoothStep) trong thời gian = quãng đường / tốc độ.
     private IEnumerator OpenRoutine()
     {
         float totalAmount = motion == DoorMotion.Rotate ? Mathf.Abs(openAngle) : slideDistance;
@@ -125,7 +123,7 @@ public class DoorController : Interactable
         onOpened?.Invoke();
     }
 
-    // Tính vị trí và góc của cánh cửa theo tiến độ mở (0 = đóng, 1 = mở hoàn toàn).
+    // Đặt cánh cửa theo tiến độ mở (0 = đóng, 1 = mở hẳn).
     private void ApplyPose(float progress)
     {
         Transform pivot = hinge != null ? hinge : transform;
@@ -143,7 +141,7 @@ public class DoorController : Interactable
         }
     }
 
-    // Vẽ bản lề và trục xoay trong Scene View.
+    // Vẽ bản lề và trục xoay/hướng trượt trong Scene View.
     protected override void OnDrawGizmosSelected()
     {
         base.OnDrawGizmosSelected();

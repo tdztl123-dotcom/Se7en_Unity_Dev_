@@ -15,25 +15,22 @@ public class PlayerDeath : MonoBehaviour
     private PlayerAnimator playerAnimator;
     private bool isDead;
 
-    public bool IsDead => isDead;
-
-    // Cache component.
     private void Awake()
     {
         playerController = GetComponent<PlayerController>();
         playerAnimator = GetComponent<PlayerAnimator>();
     }
 
-    // Kiểm tra giới hạn độ cao như một lớp bảo vệ thứ hai bên cạnh DeathZone.
+    // Lớp bảo vệ thứ hai bên cạnh FallDeathZone: rơi quá thấp thì tính là rơi khỏi map.
     private void Update()
     {
         if (!isDead && transform.position.y < killHeight)
         {
-            Die("You fell off the map.", true);
+            Die("You fell off the map!", true);
         }
     }
 
-    // Kích hoạt trạng thái chết. Gọi nhiều lần cũng chỉ xử lý một lần.
+    // Xử lý chết một lần duy nhất; không chết sau khi đã hoàn thành màn.
     public void Die(string reason, bool isFall)
     {
         GameManager gameManager = GameManager.Instance;
@@ -45,7 +42,7 @@ public class PlayerDeath : MonoBehaviour
         isDead = true;
         if (isFall)
         {
-            // Dừng nhân vật lại để không rơi vô hạn trong khoảng không.
+            // Dừng nhân vật để không rơi mãi trong khoảng không.
             playerController.Freeze();
         }
 
